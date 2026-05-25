@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Gestión Predial – LT 220 kV Lambayeque</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0D1117;
+    --bg2: #161B22;
+    --bg3: #21262D;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #E6EDF3;
+    --text2: #8B949E;
+    --text3: #6E7681;
+    --accent: #1E88E5;
+    --accent2: #42A5F5;
+    --green: #26A641;
+    --green2: #3FB950;
+    --amber: #D29922;
+    --amber2: #E3B341;
+    --red: #DA3633;
+    --red2: #F85149;
+    --teal: #1D9E75;
+    --purple: #7C3AED;
+    --r: 10px;
+    --r2: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-badge {
+    background: linear-gradient(135deg, #1E88E5, #7C3AED);
+    border-radius: 8px;
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 14px; color: white;
+  }
+  .header-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .header-sub { font-size: 11px; color: var(--text2); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .badge-pill {
+    background: rgba(30,136,229,0.15);
+    border: 1px solid rgba(30,136,229,0.3);
+    color: var(--accent2);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .date-chip { color: var(--text2); font-size: 11px; }
+
+  /* MAIN LAYOUT */
+  .main { padding: 20px 24px; max-width: 1400px; }
+
+  /* FILTERS BAR */
+  .filters-bar {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .filter-label { font-size: 11px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .filter-select {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    border-radius: var(--r2);
+    padding: 6px 10px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    min-width: 160px;
+  }
+  .filter-select:focus { outline: none; border-color: var(--accent); }
+  .filter-btn {
+    background: var(--accent);
+    border: none;
+    color: white;
+    border-radius: var(--r2);
+    padding: 6px 14px;
+    font-size: 12px;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .filter-btn:hover { opacity: 0.85; }
+  .filter-reset {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    border-radius: var(--r2);
+    padding: 6px 12px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  /* KPI ROW */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: var(--r) var(--r) 0 0;
+  }
+  .kpi-card.blue::before { background: var(--accent); }
+  .kpi-card.green::before { background: var(--green2); }
+  .kpi-card.amber::before { background: var(--amber2); }
+  .kpi-card.red::before { background: var(--red2); }
+  .kpi-card.purple::before { background: var(--purple); }
+  .kpi-card.teal::before { background: var(--teal); }
+  .kpi-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .kpi-value { font-size: 26px; font-weight: 600; line-height: 1; margin-bottom: 4px; }
+  .kpi-value.blue { color: var(--accent2); }
+  .kpi-value.green { color: var(--green2); }
+  .kpi-value.amber { color: var(--amber2); }
+  .kpi-value.red { color: var(--red2); }
+  .kpi-value.purple { color: #A78BFA; }
+  .kpi-value.teal { color: #34D399; }
+  .kpi-sub { font-size: 11px; color: var(--text3); }
+
+  /* PROGRESS BAR */
+  .progress-container { margin-top: 8px; }
+  .progress-track {
+    background: var(--bg3);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.8s ease;
+  }
+  .progress-fill.green { background: var(--green2); }
+  .progress-fill.red { background: var(--red2); }
+  .progress-fill.amber { background: var(--amber2); }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-1-2, .grid-2-1 { grid-template-columns: 1fr; }
+  }
+
+  /* CHART CARDS */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 16px;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .card-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .card-badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-green { background: rgba(38,166,65,0.15); color: var(--green2); border: 1px solid rgba(63,185,80,0.3); }
+  .badge-red { background: rgba(218,54,51,0.15); color: var(--red2); border: 1px solid rgba(248,81,73,0.3); }
+  .badge-amber { background: rgba(210,153,34,0.15); color: var(--amber2); border: 1px solid rgba(227,179,65,0.3); }
+  .badge-blue { background: rgba(30,136,229,0.15); color: var(--accent2); border: 1px solid rgba(66,165,245,0.3); }
+
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* SEMAFORO */
+  .semaforo-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 10px; }
+  .semaforo-item {
+    background: var(--bg3);
+    border-radius: var(--r2);
+    padding: 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .semaforo-dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    margin: 0 auto 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .dot-green { background: rgba(38,166,65,0.2); border: 2px solid var(--green2); }
+  .dot-amber { background: rgba(210,153,34,0.2); border: 2px solid var(--amber2); }
+  .dot-red { background: rgba(218,54,51,0.2); border: 2px solid var(--red2); }
+  .sem-count { font-size: 22px; font-weight: 600; line-height: 1; }
+  .sem-label { font-size: 10px; color: var(--text2); margin-top: 3px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th {
+    text-align: left;
+    color: var(--text2);
+    font-weight: 500;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+  .td-exp { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text2); }
+  .td-money { font-family: 'DM Mono', monospace; }
+  .td-highlight { color: var(--amber2); font-weight: 600; }
+
+  /* CHIP */
+  .chip {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 500;
+  }
+  .chip-green { background: rgba(38,166,65,0.15); color: var(--green2); }
+  .chip-amber { background: rgba(210,153,34,0.15); color: var(--amber2); }
+  .chip-red { background: rgba(218,54,51,0.15); color: var(--red2); }
+  .chip-blue { background: rgba(30,136,229,0.15); color: var(--accent2); }
+  .chip-gray { background: rgba(255,255,255,0.07); color: var(--text2); }
+
+  /* SEARCH */
+  .search-box {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    border-radius: var(--r2);
+    padding: 7px 10px;
+    font-size: 12px;
+    font-family: inherit;
+    margin-bottom: 10px;
+  }
+  .search-box::placeholder { color: var(--text3); }
+  .search-box:focus { outline: none; border-color: var(--accent); }
+
+  /* AFECTACION METER */
+  .afect-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 280px; overflow-y: auto; }
+  .afect-row { display: flex; align-items: center; gap: 8px; }
+  .afect-label { font-size: 10px; color: var(--text2); min-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .afect-track { flex: 1; background: var(--bg3); border-radius: 3px; height: 8px; overflow: hidden; }
+  .afect-fill { height: 100%; border-radius: 3px; }
+  .afect-pct { font-size: 10px; font-family: 'DM Mono', monospace; min-width: 36px; text-align: right; }
+
+  /* ETAPAS */
+  .etapas-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .etapa-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg3);
+    border-radius: var(--r2);
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .etapa-row:hover { border-color: var(--accent); }
+  .etapa-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .etapa-name { flex: 1; font-size: 12px; font-weight: 500; }
+  .etapa-count { font-size: 11px; color: var(--text2); }
+  .etapa-bar { width: 60px; background: var(--bg); border-radius: 3px; height: 5px; overflow: hidden; }
+  .etapa-bar-fill { height: 100%; border-radius: 3px; }
+
+  /* TORRES */
+  .torre-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; max-height: 240px; overflow-y: auto; }
+  .torre-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--r2);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+  }
+  .torre-id { font-family: 'DM Mono', monospace; font-size: 11px; min-width: 40px; color: var(--text2); }
+  .torre-status { flex: 1; font-size: 11px; }
+  .torre-badge { font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 20px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    display: inline-block;
+    width: 3px; height: 14px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  /* SPEEDOMETER */
+  .gauge-wrap { display: flex; align-items: center; justify-content: center; padding: 4px 0 0; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg3); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* LEGEND */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .legend-sq { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* HIGHLIGHT ROW */
+  .row-above-avg td { color: var(--amber2) !important; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-badge">⚡</div>
+    <div>
+      <div class="header-title">Dashboard Gestión Predial</div>
+      <div class="header-sub">LT 220 kV Lambayeque · Proyecto TCN-CP2B</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="badge-pill">75 Predios Totales</span>
+    <span class="badge-pill" style="background:rgba(38,166,65,0.15);border-color:rgba(63,185,80,0.3);color:#3FB950;">58 Liberados</span>
+    <span class="date-chip" id="live-date"></span>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- FILTERS -->
+<div class="filters-bar">
+  <span class="filter-label">Filtros</span>
+  <select class="filter-select" id="f-sector-eco" onchange="applyFilters()">
+    <option value="">Todos los sectores económicos</option>
+    <option value="Sector primario/ agropecuario">Sector primario / agropecuario</option>
+    <option value="Sector terciario o servicios">Sector terciario / servicios</option>
+    <option value="Sector secundario o industrial">Sector secundario / industrial</option>
+  </select>
+  <select class="filter-select" id="f-negociacion" onchange="applyFilters()">
+    <option value="">Todos los estados</option>
+    <option value="Liberado">Liberado</option>
+    <option value="En negociacion - Sin visita">Sin visita</option>
+    <option value="En negociacion - Primera visita">Primera visita</option>
+    <option value="En negociacion - Segunda visita">Segunda visita</option>
+    <option value="En negociacion - Tercera visita">Tercera visita</option>
+  </select>
+  <select class="filter-select" id="f-afectacion" onchange="applyFilters()">
+    <option value="">Toda afectación</option>
+    <option value="bajo">Bajo (&lt;10%)</option>
+    <option value="medio">Medio (10–30%)</option>
+    <option value="alto">Alto (&gt;30%)</option>
+  </select>
+  <button class="filter-reset" onclick="resetFilters()">✕ Limpiar</button>
+  <span style="margin-left:auto;font-size:11px;color:var(--text2);" id="filter-count">Mostrando 75 de 75 predios</span>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-row" id="kpi-row">
+  <div class="kpi-card blue">
+    <div class="kpi-label">Total Predios</div>
+    <div class="kpi-value blue" id="kpi-total">75</div>
+    <div class="kpi-sub">Requeridos para el proyecto</div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-label">Predios Liberados</div>
+    <div class="kpi-value green" id="kpi-liberados">58</div>
+    <div class="kpi-sub" id="kpi-liberados-sub">77.3% del total</div>
+    <div class="progress-container">
+      <div class="progress-track"><div class="progress-fill green" id="prog-liberados" style="width:77.3%"></div></div>
+    </div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-label">Predios NO Liberados</div>
+    <div class="kpi-value red" id="kpi-no-lib">17</div>
+    <div class="kpi-sub" id="kpi-no-lib-sub">22.7% pendiente</div>
+    <div class="progress-container">
+      <div class="progress-track"><div class="progress-fill red" id="prog-no-lib" style="width:22.7%"></div></div>
+    </div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-label">Presupuesto Total</div>
+    <div class="kpi-value green" id="kpi-presupuesto" style="font-size:18px;">S/ 1.63M</div>
+    <div class="kpi-sub">Plan de adquisición aprobado</div>
+  </div>
+  <div class="kpi-card teal">
+    <div class="kpi-label">Valor Ejecutado</div>
+    <div class="kpi-value teal" id="kpi-ejecutado" style="font-size:18px;">S/ 1.40M</div>
+    <div class="kpi-sub">Costo real acumulado</div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-label">Ahorro Neto</div>
+    <div class="kpi-value green" id="kpi-ahorro" style="font-size:18px;">S/ 224.8K</div>
+    <div class="kpi-sub" id="kpi-pct-ahorro">13.8% vs presupuesto</div>
+  </div>
+  <div class="kpi-card blue">
+    <div class="kpi-label">Metros de Línea</div>
+    <div class="kpi-value blue" id="kpi-metros" style="font-size:18px;">9,858 m</div>
+    <div class="kpi-sub">Longitud total del trazado</div>
+  </div>
+</div>
+
+<!-- SECCIÓN 1: NEGOCIACIÓN -->
+<div class="section-title">Avance de Negociación Predial</div>
+<div class="grid-2">
+
+  <!-- 1A: Avance negociación -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">% Avance de Negociación</div><div class="card-sub">Predios finalizados vs total requerido</div></div>
+      <span class="card-badge badge-green" id="badge-avance">77.3%</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+      <div style="background:var(--bg3);border-radius:var(--r2);padding:10px;text-align:center;">
+        <div style="font-size:20px;font-weight:600;color:var(--green2);" id="stat-neg-total">75</div>
+        <div style="font-size:10px;color:var(--text2);margin-top:2px;">Total predios</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:var(--r2);padding:10px;text-align:center;">
+        <div style="font-size:20px;font-weight:600;color:var(--accent2);" id="stat-neg-lib">58</div>
+        <div style="font-size:10px;color:var(--text2);margin-top:2px;">Negociados</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:var(--r2);padding:10px;text-align:center;">
+        <div style="font-size:20px;font-weight:600;color:var(--red2);" id="stat-neg-pend">17</div>
+        <div style="font-size:10px;color:var(--text2);margin-top:2px;">Pendientes</div>
+      </div>
+    </div>
+    <div style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:11px;color:var(--text2);">Progreso de negociación</span>
+      <span style="font-size:13px;font-weight:600;color:var(--green2);" id="pct-avance-label">77.3%</span>
+    </div>
+    <div class="progress-track" style="height:14px;border-radius:7px;">
+      <div class="progress-fill green" id="bar-avance" style="width:77.3%;border-radius:7px;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;">
+      <span style="font-size:10px;color:var(--text3);">0%</span>
+      <span style="font-size:10px;color:var(--text3);">Meta: 100%</span>
+    </div>
+  </div>
+
+  <!-- 1B: Semaforo por predio -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Semáforo de Estado por Predio</div><div class="card-sub">Verde=liberado · Amarillo=1–3 visitas · Rojo=sin visita</div></div>
+    </div>
+    <div class="semaforo-grid">
+      <div class="semaforo-item">
+        <div class="semaforo-dot dot-green" style="font-size:20px;">🟢</div>
+        <div class="sem-count" style="color:var(--green2);" id="sem-verde">0</div>
+        <div class="sem-label">Liberados</div>
+      </div>
+      <div class="semaforo-item">
+        <div class="semaforo-dot dot-amber" style="font-size:20px;">🟡</div>
+        <div class="sem-count" style="color:var(--amber2);" id="sem-amarillo">0</div>
+        <div class="sem-label">1–3 visitas</div>
+      </div>
+      <div class="semaforo-item">
+        <div class="semaforo-dot dot-red" style="font-size:20px;">🔴</div>
+        <div class="sem-count" style="color:var(--red2);" id="sem-rojo">0</div>
+        <div class="sem-label">Sin visita</div>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:130px;margin-top:12px;">
+      <canvas id="chartSemaforo" role="img" aria-label="Gráfico de pastel: estado de predios por semáforo">Distribución de predios por estado.</canvas>
+    </div>
+  </div>
+</div>
+
+<!-- SECCIÓN 2: PRESUPUESTO Y AHORRO -->
+<div class="section-title">Presupuesto vs. Ejecutado · Ahorro y Sobrecostos</div>
+<div class="grid-2">
+
+  <!-- 2A: Presupuesto vs Ejecutado -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Presupuesto Aprobado vs Ejecutado</div><div class="card-sub">Comparativo por predio (Top 20 por presupuesto)</div></div>
+      <span class="card-badge badge-green" id="badge-ahorro-pct">13.8% ahorro</span>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-sq" style="background:#1E88E5;"></div>Presupuesto</div>
+      <div class="legend-item"><div class="legend-sq" style="background:#26A641;border:1px dashed #3FB950;"></div>Ejecutado</div>
+    </div>
+    <div class="chart-wrap" style="height:260px;">
+      <canvas id="chartPrespEjec" role="img" aria-label="Gráfico de barras: presupuesto vs ejecutado por predio">Comparativo presupuesto vs ejecutado.</canvas>
+    </div>
+  </div>
+
+  <!-- 2B: Ahorro % por predio -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">% Ahorro / Sobrecosto por Predio</div><div class="card-sub">Positivo = ahorro · Negativo = sobrecosto</div></div>
+      <span class="card-badge badge-amber">Solo negociados</span>
+    </div>
+    <div class="chart-wrap" style="height:300px;">
+      <canvas id="chartAhorro" role="img" aria-label="Gráfico de barras horizontales: porcentaje de ahorro por predio">Ahorro o sobrecosto por predio.</canvas>
+    </div>
+  </div>
+</div>
+
+<!-- SECCIÓN 3: AFECTACIÓN Y SEMAFORO COSTOS -->
+<div class="section-title">Afectación por Servidumbre · Indicadores de Gestión</div>
+<div class="grid-1-2">
+
+  <!-- 3A: Semaforo sobrecostos -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Semáforo de Sobrecostos</div><div class="card-sub">% sobre/ahorro vs presupuesto</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0;">
+      <div style="font-size:36px;font-weight:700;" id="semaforo-costo-val">13.8%</div>
+      <div id="semaforo-costo-light" style="width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;"></div>
+      <div id="semaforo-costo-label" style="font-size:13px;font-weight:600;"></div>
+      <div style="font-size:10px;color:var(--text2);text-align:center;line-height:1.6;">
+        🟢 &gt;10% ahorro &nbsp;|&nbsp; 🟡 5–10% &nbsp;|&nbsp; 🔴 &lt;5%
+      </div>
+    </div>
+    <div style="background:var(--bg3);border-radius:var(--r2);padding:10px;margin-top:10px;font-size:11px;color:var(--text2);">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Presupuesto total</span><span style="color:var(--text);font-family:'DM Mono',monospace;" id="sem-presup-total">S/ 0</span></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Valor ejecutado</span><span style="color:var(--text);font-family:'DM Mono',monospace;" id="sem-ejec-total">S/ 0</span></div>
+      <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px;"><span>Diferencia</span><span style="font-weight:600;" id="sem-dif-total"></span></div>
+    </div>
+  </div>
+
+  <!-- 3B: Afectación por servidumbre -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Afectación de Predios por Servidumbre</div><div class="card-sub">🟢 &lt;10% · 🟡 10–30% · 🔴 &gt;30%</div></div>
+      <span class="card-badge badge-blue" id="badge-afect">Todos</span>
+    </div>
+    <input class="search-box" type="text" placeholder="🔍 Buscar expediente o predio..." id="search-afect" oninput="renderAfect()">
+    <div class="afect-list" id="afect-list"></div>
+  </div>
+</div>
+
+<!-- SECCIÓN 4: LIBERACIÓN POR SECTOR -->
+<div class="section-title">Liberación por Sector Económico · Valor por Sector</div>
+<div class="grid-2">
+
+  <!-- 4A: Liberación por sector económico -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">% Liberación por Sector Económico</div><div class="card-sub">Predios liberados vs total por sector</div></div>
+    </div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="chartSectorLib" role="img" aria-label="Gráfico de barras: liberación por sector económico">Liberación de predios por sector económico.</canvas>
+    </div>
+  </div>
+
+  <!-- 4B: Valor adquirido por sector -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Valor de Predios por Sector Económico</div><div class="card-sub">Presupuesto y ejecutado por sector</div></div>
+    </div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="chartValorSector" role="img" aria-label="Gráfico de barras: valor por sector económico">Valor de predios por sector.</canvas>
+    </div>
+  </div>
+</div>
+
+<!-- SECCIÓN 5: CANTIDAD PREDIOS Y METROS -->
+<div class="section-title">Predios y Metros de Línea · Torres Bloqueadas</div>
+<div class="grid-2">
+
+  <!-- 5A: Predios y metros por sector -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Cantidad de Predios y Metros de Línea</div><div class="card-sub">Por sector / nombre de predio</div></div>
+    </div>
+    <div class="table-wrap">
+      <table id="tabla-predios-sector">
+        <thead><tr><th>Nombre Predio</th><th>Predios</th><th>Metros (m)</th><th>Estado</th></tr></thead>
+        <tbody id="tbody-predios-sector"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5B: Torres bloqueadas -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Torres Bloqueadas por Liberación</div><div class="card-sub">Filtrar por estado de liberación</div></div>
+      <span class="card-badge badge-blue" id="badge-torres-lib">0% libre</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <button class="filter-btn" style="padding:4px 10px;font-size:11px;" onclick="filtrarTorres('todas')">Todas</button>
+      <button class="filter-reset" style="padding:4px 10px;font-size:11px;" onclick="filtrarTorres('bloqueada')">Bloqueadas</button>
+      <button class="filter-reset" style="padding:4px 10px;font-size:11px;" onclick="filtrarTorres('libre')">Libres</button>
+    </div>
+    <div style="margin-bottom:8px;">
+      <div class="progress-track" style="height:8px;"><div class="progress-fill green" id="prog-torres" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:3px;"><span style="font-size:10px;color:var(--text3);">Torres desbloqueadas</span><span style="font-size:10px;font-family:'DM Mono',monospace;" id="pct-torres-libre">0%</span></div>
+    </div>
+    <div class="torre-list" id="torre-list"></div>
+  </div>
+</div>
+
+<!-- SECCIÓN 6: ETAPAS Y TABLA DINÁMICA -->
+<div class="section-title">Etapas de Negociación · Tabla Dinámica de Presupuesto</div>
+<div class="grid-2">
+
+  <!-- 6A: Etapas de negociación -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Etapas de Negociación</div><div class="card-sub">Predios por etapa del proceso</div></div>
+    </div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="chartEtapas" role="img" aria-label="Gráfico de rosca: etapas de negociación">Distribución de predios por etapa.</canvas>
+    </div>
+    <div class="etapas-list" id="etapas-list"></div>
+  </div>
+
+  <!-- 6B: Tabla dinámica predios sobre promedio -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Predios con Valor &gt; Promedio</div><div class="card-sub">Tabla dinámica · Valor promedio: <span id="span-promedio"></span></div></div>
+      <span class="card-badge badge-amber" id="badge-sobre-prom">0 predios</span>
+    </div>
+    <input class="search-box" type="text" placeholder="🔍 Filtrar expediente..." id="search-tabla" oninput="renderTablaDin()">
+    <div class="table-wrap" style="max-height:260px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>Expediente</th><th>Predio</th><th>Presupuesto</th><th>Ejecutado</th><th>Fecha Neg.</th><th>Estado</th></tr></thead>
+        <tbody id="tbody-din"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div style="margin-top:24px;padding:12px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--text3);">
+  <span>Dashboard Gestión Predial · LT 220 kV Lambayeque · Datos fuente: BASE_DE_DATOS_PREDIAL_LT_220_KV_LABAYEQUE V6</span>
+  <span id="footer-date"></span>
+</div>
+
+</div><!-- /main -->
+
+<script>
+const RAW = [{"expediente":"TCN-CP2B-LTJ00-001","propietario":"ARAUJO AGUINAGA KATTY ELIZABETH","nombre_predio":"La Greda","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.294751158611401,"total_presupuesto":60760.842114362946,"valor_ejecutado":48000.0,"pct_sobrecosto":21.001753218536244,"dif_presupuesto":12760.842114362946,"longitud":134.836556,"area_servidumbre":3387.462919,"area_predio":11492.61952,"codigo_torre":"25","num_visitas":4,"fecha_negociacion":"2025-08-07","expectativa":48000.0},{"expediente":"TCN-CP2B-LTJ00-002","propietario":"SAMUEL ZAMORA MALUQUIS","nombre_predio":"La Greda","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.308847424593005,"total_presupuesto":129660.2489445487,"valor_ejecutado":126207.7,"pct_sobrecosto":2.6627659384066447,"dif_presupuesto":3452.5489445487037,"longitud":309.870618,"area_servidumbre":8035.410936,"area_predio":26017.412794,"codigo_torre":"24","num_visitas":4,"fecha_negociacion":"2025-08-07","expectativa":126207.7},{"expediente":"TCN-CP2B-LTJ00-003","propietario":"ESTRADA COBEÑAS CARMEN SANTISTEBAN SANTISTEBAN JOSE","nombre_predio":"La Greda","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.04270874456568617,"total_presupuesto":46232.858188066275,"valor_ejecutado":46000.0,"pct_sobrecosto":0.5036638382144863,"dif_presupuesto":232.85818806627503,"longitud":118.825319,"area_servidumbre":3079.122032,"area_predio":72095.821671,"codigo_torre":"","num_visitas":3,"fecha_negociacion":"2025-07-09","expectativa":55000.0},{"expediente":"TCN-CP2B-LTJ00-004","propietario":"CRUZADO AMBULODEGUI RICARDO AMADOR  CUBAS DE CRUZADO GILDA MARITZA","nombre_predio":"Campo Teresa Parcel N° 8","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.12056445516277074,"total_presupuesto":55252.7087246132,"valor_ejecutado":60000.0,"pct_sobrecosto":-8.591961163475128,"dif_presupuesto":-4747.2912753868,"longitud":129.58211,"area_servidumbre":3079.846746,"area_predio":25545.230075,"codigo_torre":"23","num_visitas":8,"fecha_negociacion":"2025-09-02","expectativa":78000.0},{"expediente":"TCN-CP2B-LTJ00-005","propietario":"FLORES DIAZ JOSE HENRRY  FLORES DIAZ WILSON DAVID","nombre_predio":"Santa Teresa","sector":"Chancay","sector_economico":"Sector secundario o industrial","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.1374511898065619,"total_presupuesto":58279.08281636211,"valor_ejecutado":50000.0,"pct_sobrecosto":14.205925035659146,"dif_presupuesto":8279.082816362112,"longitud":151.662965,"area_servidumbre":3592.393417,"area_predio":26135.77534,"codigo_torre":"","num_visitas":2,"fecha_negociacion":"2025-07-04","expectativa":60000.0},{"expediente":"TCN-CP2B-LTJ00-006","propietario":"SIALER LLONTOP APOLINARIO  SANTISTEBAN SANTISTEBAN MARIA CELINA","nombre_predio":"Santa Teresa","sector":"Chancay","sector_economico":"Sector terciario o servicios","distrito":"Lambayeque","estado_predial":"Pendiente SR","estado_negociacion":"Liberado","pct_intervencion":0.06737909591951603,"total_presupuesto":25954.07115601919,"valor_ejecutado":30000.0022092,"pct_sobrecosto":-15.588810822237772,"dif_presupuesto":-4045.9310531808114,"longitud":285.872881,"area_servidumbre":7051.858947,"area_predio":104659.447426,"codigo_torre":"","num_visitas":5,"fecha_negociacion":"2025-08-23","expectativa":35000.0},{"expediente":"TCN-CP2B-LTJ00-007","propietario":"DIAZ GUEVARA HERNAN GIOVANI ","nombre_predio":"Lucerito","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.41511845599952074,"total_presupuesto":26912.10484435713,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":183.685875,"area_servidumbre":4614.191348,"area_predio":11115.360643,"codigo_torre":"22","num_visitas":6,"fecha_negociacion":"","expectativa":80000.0},{"expediente":"TCN-CP2B-LTJ00-008","propietario":"PRADA IPANAQUE SALVADOR ","nombre_predio":"Sialupe Baca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.07981121107661697,"total_presupuesto":5626.1601216,"valor_ejecutado":10000.0,"pct_sobrecosto":-77.7411197667112,"dif_presupuesto":-4373.8398784,"longitud":62.935785,"area_servidumbre":1562.822256,"area_predio":19581.4878,"codigo_torre":"","num_visitas":6,"fecha_negociacion":"2025-08-27","expectativa":20000.0},{"expediente":"TCN-CP2B-LTJ00-009","propietario":"HERNAN GIOVANI DIAZ GUEVARA","nombre_predio":"Sialupe","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.16414219694767748,"total_presupuesto":22670.73305834577,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":198.016477,"area_servidumbre":4942.806869,"area_predio":30112.956698,"codigo_torre":"","num_visitas":7,"fecha_negociacion":"","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-010","propietario":"HERNAN GIOVANI DIAZ GUEVARA (2)","nombre_predio":"Sialupe San Pedro","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.09044769537845723,"total_presupuesto":5173.2232092,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":57.239311,"area_servidumbre":1437.006447,"area_predio":15887.706602,"codigo_torre":"","num_visitas":7,"fecha_negociacion":"","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-011","propietario":"SALAZAR DIAZ DAMMAR","nombre_predio":"Sialupe","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.07190603632178222,"total_presupuesto":10538.705755041936,"valor_ejecutado":14000.0,"pct_sobrecosto":-32.84363683180081,"dif_presupuesto":-3461.294244958064,"longitud":87.104447,"area_servidumbre":2169.110827,"area_predio":30165.907314,"codigo_torre":"21","num_visitas":6,"fecha_negociacion":"2025-08-07","expectativa":14000.0},{"expediente":"TCN-CP2B-LTJ00-012","propietario":"SALAZAR DIAZ DAMMAR (2)","nombre_predio":"Sialupe San Pedro","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.03886575184348126,"total_presupuesto":14516.52217350366,"valor_ejecutado":17000.0,"pct_sobrecosto":-17.107939469340106,"dif_presupuesto":-2483.4778264963406,"longitud":87.84508,"area_servidumbre":2201.644296,"area_predio":56647.412994,"codigo_torre":"21","num_visitas":6,"fecha_negociacion":"2025-08-07","expectativa":17000.0},{"expediente":"TCN-CP2B-LTJ00-013","propietario":"SALAZAR DIAZ DAMMAR (3)","nombre_predio":"Sialupe San Pedro","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.15556218574387004,"total_presupuesto":20814.720136821743,"valor_ejecutado":23000.0,"pct_sobrecosto":-10.498723253609565,"dif_presupuesto":-2185.279863178257,"longitud":155.745042,"area_servidumbre":3887.98847,"area_predio":24993.146319,"codigo_torre":"","num_visitas":6,"fecha_negociacion":"2025-08-07","expectativa":23000.0},{"expediente":"TCN-CP2B-LTJ00-014","propietario":"CORONADO SANTISTEBAN JESUS MARIA","nombre_predio":"San Pablo","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.06835027460002256,"total_presupuesto":9425.13018442934,"valor_ejecutado":10000.0,"pct_sobrecosto":-6.099330240768097,"dif_presupuesto":-574.8698155706606,"longitud":61.285459,"area_servidumbre":1537.449171,"area_predio":22493.679506,"codigo_torre":"","num_visitas":8,"fecha_negociacion":"2025-09-30","expectativa":40000.0},{"expediente":"TCN-CP2B-LTJ00-015","propietario":"VASQUEZ ALTAMIRANO DE ESCALANTE MARIA OREALIZ","nombre_predio":"El Cañan","sector":"Chancay","sector_economico":"Sector terciario o servicios","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.11389391282714119,"total_presupuesto":12209.283537240664,"valor_ejecutado":12000.0,"pct_sobrecosto":1.7141344666319633,"dif_presupuesto":209.28353724066437,"longitud":122.707438,"area_servidumbre":3061.793652,"area_predio":26882.855949,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-07-04","expectativa":12000.0},{"expediente":"TCN-CP2B-LTJ00-016","propietario":"VASQUEZ ROJAS ANTERO","nombre_predio":"S/N","sector":"Chancay","sector_economico":"Sector terciario o servicios","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.04718460329037789,"total_presupuesto":12224.363933119603,"valor_ejecutado":15000.0,"pct_sobrecosto":-22.7057708856355,"dif_presupuesto":-2775.6360668803973,"longitud":99.854307,"area_servidumbre":2471.971737,"area_predio":52389.372054,"codigo_torre":"20","num_visitas":5,"fecha_negociacion":"2025-07-04","expectativa":15000.0},{"expediente":"TCN-CP2B-LTJ00-017","propietario":"VASQUEZ ALTAMIRANO HAYDE","nombre_predio":"Sialupe","sector":"Chancay","sector_economico":"Sector terciario o servicios","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.0538224183186325,"total_presupuesto":5930.023727880669,"valor_ejecutado":5000.0,"pct_sobrecosto":15.683305338359077,"dif_presupuesto":930.023727880669,"longitud":62.478956,"area_servidumbre":1604.920551,"area_predio":29818.811587,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-07-04","expectativa":5000.0},{"expediente":"TCN-CP2B-LTJ00-018","propietario":"ANA HERMELINDA CHAPOÑAN CHOZO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector terciario o servicios","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.0284004427407535,"total_presupuesto":6570.468305884875,"valor_ejecutado":12000.0,"pct_sobrecosto":-82.6353836796098,"dif_presupuesto":-5429.531694115125,"longitud":55.883945,"area_servidumbre":1421.024081,"area_predio":50035.279167,"codigo_torre":"","num_visitas":13,"fecha_negociacion":"2025-11-21","expectativa":20000.0},{"expediente":"TCN-CP2B-LTJ00-019","propietario":"CHAPOÑAN SANTISTEBAN MARIA MERCEDES","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector terciario o servicios","distrito":"Lambayeque","estado_predial":"Tercera visita","estado_negociacion":"En negociacion - Tercera visita","pct_intervencion":0.13780240204226166,"total_presupuesto":34155.88994251991,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":310.324402,"area_servidumbre":7746.39267,"area_predio":56213.770988,"codigo_torre":"19","num_visitas":11,"fecha_negociacion":"","expectativa":150000.0},{"expediente":"TCN-CP2B-LTJ00-020","propietario":"AYALA SANTISTEBAN JOSE DEL CARMEN","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Segunda visita","estado_negociacion":"En negociacion - Segunda visita","pct_intervencion":0.025846337044914514,"total_presupuesto":12806.250029027944,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":136.908636,"area_servidumbre":3415.547698,"area_predio":132148.230214,"codigo_torre":"","num_visitas":12,"fecha_negociacion":"","expectativa":20000.0},{"expediente":"TCN-CP2B-LTJ00-021","propietario":"DIAZ CUBAS JOSE JESUS","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente SR","estado_negociacion":"Liberado","pct_intervencion":0.06365655133571999,"total_presupuesto":23467.30003,"valor_ejecutado":45000.00003,"pct_sobrecosto":-91.75618828102571,"dif_presupuesto":-21532.700000000004,"longitud":105.358074,"area_servidumbre":2640.916675,"area_predio":41486.958052,"codigo_torre":"18","num_visitas":26,"fecha_negociacion":"2025-12-12","expectativa":50000.0},{"expediente":"TCN-CP2B-LTJ00-022","propietario":"DIAZ CUBAS JOSE JESUS (2)","nombre_predio":"S/N","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente SR","estado_negociacion":"Liberado","pct_intervencion":0.03970514954349847,"total_presupuesto":19456.600754844636,"valor_ejecutado":44999.999570800006,"pct_sobrecosto":-131.28397471791234,"dif_presupuesto":-25543.39881595537,"longitud":134.343021,"area_servidumbre":3012.047103,"area_predio":75860.36415,"codigo_torre":"17","num_visitas":26,"fecha_negociacion":"2025-12-12","expectativa":50000.0},{"expediente":"TCN-CP2B-LTJ00-023","propietario":"CHOZO ACOSTA MAXIMO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.08387930329983552,"total_presupuesto":26465.433655927456,"valor_ejecutado":17000.0,"pct_sobrecosto":35.76526944158908,"dif_presupuesto":9465.433655927456,"longitud":209.792298,"area_servidumbre":4966.643231,"area_predio":59211.7845,"codigo_torre":"16","num_visitas":8,"fecha_negociacion":"2025-09-19","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-024","propietario":"ACOSTA TUÑOQUE DE BALDERA ALEJANDRINA","nombre_predio":"Sialupe","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.03356947137727699,"total_presupuesto":4029.8463960146023,"valor_ejecutado":7000.0,"pct_sobrecosto":-73.7038912183549,"dif_presupuesto":-2970.1536039853977,"longitud":0.0,"area_servidumbre":809.237535,"area_predio":24106.353237,"codigo_torre":"","num_visitas":5,"fecha_negociacion":"2025-07-04","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-025","propietario":"AYALA SANTISTEBAN MARIA TOMASA","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Segunda visita","estado_negociacion":"En negociacion - Segunda visita","pct_intervencion":0.7248497123718806,"total_presupuesto":28634.426998134226,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":145.816026,"area_servidumbre":3082.037128,"area_predio":4251.967098,"codigo_torre":"15","num_visitas":14,"fecha_negociacion":"","expectativa":45000.0},{"expediente":"TCN-CP2B-LTJ00-026","propietario":"TUÑOQUE VIDAURRE LUIS ALBERTO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.1847819483141424,"total_presupuesto":10465.0726428,"valor_ejecutado":9500.0,"pct_sobrecosto":9.221843705633258,"dif_presupuesto":965.0726427999998,"longitud":124.084462,"area_servidumbre":2906.964623,"area_predio":15731.864771,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-08-06","expectativa":12000.0},{"expediente":"TCN-CP2B-LTJ00-027","propietario":"VALDERA CHERO VICTOR","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.47082684731179525,"total_presupuesto":21213.731957304306,"valor_ejecutado":20000.0,"pct_sobrecosto":5.72144476863909,"dif_presupuesto":1213.731957304306,"longitud":186.695843,"area_servidumbre":4568.250794,"area_predio":9702.613222,"codigo_torre":"14","num_visitas":2,"fecha_negociacion":"2025-07-03","expectativa":20000.0},{"expediente":"TCN-CP2B-LTJ00-028","propietario":"BALDERA AYALA AUGUSTO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.7880938722978011,"total_presupuesto":43809.460474,"valor_ejecutado":48800.0,"pct_sobrecosto":-11.391465386709754,"dif_presupuesto":-4990.5395260000005,"longitud":185.278639,"area_servidumbre":4583.363386,"area_predio":5815.758182,"codigo_torre":"14","num_visitas":8,"fecha_negociacion":"2025-08-21","expectativa":100000.0},{"expediente":"TCN-CP2B-LTJ00-029","propietario":"BALDERA AYALA CARMEN","nombre_predio":"Muy Finca Tuñoque","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.004790149817322853,"total_presupuesto":1130.0,"valor_ejecutado":2000.0,"pct_sobrecosto":-76.99115044247787,"dif_presupuesto":-870.0,"longitud":0.0,"area_servidumbre":101.511587,"area_predio":21191.735305,"codigo_torre":"","num_visitas":2,"fecha_negociacion":"2025-08-21","expectativa":2000.0},{"expediente":"TCN-CP2B-LTJ00-030","propietario":"TUÑOQUE BALDERA CESAR AUGUSTO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.058664122893198986,"total_presupuesto":11053.108093195267,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":93.957689,"area_servidumbre":2340.5938020000003,"area_predio":39898.215239,"codigo_torre":"13","num_visitas":14,"fecha_negociacion":"","expectativa":80000.0},{"expediente":"TCN-CP2B-LTJ00-031","propietario":"ROJAS PERALTA FELIBERTO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente SR","estado_negociacion":"Liberado","pct_intervencion":0.06882305029156198,"total_presupuesto":13217.833790000124,"valor_ejecutado":15000.0,"pct_sobrecosto":-13.483042972957968,"dif_presupuesto":-1782.1662099998757,"longitud":124.128292,"area_servidumbre":3121.735311,"area_predio":45358.863023,"codigo_torre":"","num_visitas":6,"fecha_negociacion":"2025-08-26","expectativa":30000.0},{"expediente":"TCN-CP2B-LTJ00-032","propietario":"TUÑOQUE BALDERA JOSE TRINIDAD","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.09797560905215835,"total_presupuesto":27300.132006179003,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":286.363633,"area_servidumbre":7167.651492,"area_predio":73157.508908,"codigo_torre":"","num_visitas":11,"fecha_negociacion":"","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-033","propietario":"RODRIGUEZ ALAYO NESTOR MANUEL","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.30991777119480685,"total_presupuesto":39668.52388492253,"valor_ejecutado":55000.0,"pct_sobrecosto":-38.648970552959646,"dif_presupuesto":-15331.476115077472,"longitud":314.547763,"area_servidumbre":7854.321907,"area_predio":25343.244683,"codigo_torre":"12","num_visitas":17,"fecha_negociacion":"2025-10-28","expectativa":60000.0},{"expediente":"TCN-CP2B-LTJ00-034","propietario":"ACOSTA LLONTOP GREGORIO ALBERTO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.05932343227981807,"total_presupuesto":14581.7978904,"valor_ejecutado":14000.0,"pct_sobrecosto":3.9898913342025457,"dif_presupuesto":581.7978903999992,"longitud":161.811437,"area_servidumbre":4050.499414,"area_predio":68278.237761,"codigo_torre":"","num_visitas":5,"fecha_negociacion":"2025-09-09","expectativa":15000.0},{"expediente":"TCN-CP2B-LTJ00-035","propietario":"ACOSTA CHOZO PEDRO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.07285855434006486,"total_presupuesto":15942.5455464,"valor_ejecutado":17999.9955464,"pct_sobrecosto":-12.9054045604693,"dif_presupuesto":-2057.4500000000007,"longitud":153.356437,"area_servidumbre":3828.484874,"area_predio":52546.813599,"codigo_torre":"11","num_visitas":3,"fecha_negociacion":"2025-07-10","expectativa":18000.0},{"expediente":"TCN-CP2B-LTJ00-036","propietario":"ÑIQUE SILVA ALFREDO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.04995739029973256,"total_presupuesto":6146.7707376,"valor_ejecutado":25000.0,"pct_sobrecosto":-306.7176256806549,"dif_presupuesto":-18853.2292624,"longitud":68.40801,"area_servidumbre":1707.436316,"area_predio":34177.852481,"codigo_torre":"","num_visitas":13,"fecha_negociacion":"2025-11-24","expectativa":50000.0},{"expediente":"TCN-CP2B-LTJ00-037","propietario":"REYNOZA SUYON TOMAS","nombre_predio":"San Luis","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.10636853269477228,"total_presupuesto":3826.2270276,"valor_ejecutado":8000.0,"pct_sobrecosto":-109.08325466034874,"dif_presupuesto":-4173.7729724,"longitud":42.499133,"area_servidumbre":1062.840841,"area_predio":9992.060754,"codigo_torre":"","num_visitas":3,"fecha_negociacion":"2025-08-26","expectativa":15000.0},{"expediente":"TCN-CP2B-LTJ00-038","propietario":"REYNOSA DE ACOSTA JUANA","nombre_predio":"San Luis","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.10861559414673322,"total_presupuesto":4545.0548712,"valor_ejecutado":9000.0,"pct_sobrecosto":-98.0174113414783,"dif_presupuesto":-4454.9451288,"longitud":50.247895,"area_servidumbre":1262.515242,"area_predio":11623.701476,"codigo_torre":"","num_visitas":5,"fecha_negociacion":"2025-09-10","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-039","propietario":"REINOZA SUYON MARCELINO","nombre_predio":"San Luis","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.1107577442494382,"total_presupuesto":4802.1934068,"valor_ejecutado":8000.0034068,"pct_sobrecosto":-66.59061243705509,"dif_presupuesto":-3197.8100000000004,"longitud":53.461144,"area_servidumbre":1333.942613,"area_predio":12043.786392,"codigo_torre":"","num_visitas":2,"fecha_negociacion":"2025-07-08","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-040","propietario":"REINOSA DE DAMIAN MARIA SANTOS","nombre_predio":"San Luis","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.08998515793654298,"total_presupuesto":4913.0896788,"valor_ejecutado":7999.9996788,"pct_sobrecosto":-62.83032067010761,"dif_presupuesto":-3086.91,"longitud":54.485333,"area_servidumbre":1364.747133,"area_predio":15166.358145,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-07-08","expectativa":8000.0},{"expediente":"TCN-CP2B-LTJ00-041","propietario":"REYNOZA SUYON ROGELIO","nombre_predio":"San Luis","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.09339091956452442,"total_presupuesto":5155.4583703987055,"valor_ejecutado":8000.0,"pct_sobrecosto":-55.17533893657078,"dif_presupuesto":-2844.5416296012945,"longitud":52.610827,"area_servidumbre":1313.978831,"area_predio":14069.663701,"codigo_torre":"","num_visitas":3,"fecha_negociacion":"2025-07-10","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-041.1","propietario":"REYNOZA SUYON FLORENTINO","nombre_predio":"San Luis","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.1278629723537864,"total_presupuesto":6836.8112208,"valor_ejecutado":8000.0,"pct_sobrecosto":-17.013615582380975,"dif_presupuesto":-1163.1887791999998,"longitud":75.893562,"area_servidumbre":1899.114228,"area_predio":14852.730177,"codigo_torre":"","num_visitas":3,"fecha_negociacion":"2025-09-12","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-042","propietario":"DAMIAN HUIMA LEONARDO","nombre_predio":"El Naranjo","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Primera visita","estado_negociacion":"En negociacion - Primera visita","pct_intervencion":0.3097893170891397,"total_presupuesto":12219.69158129955,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":104.420114,"area_servidumbre":2611.356466,"area_predio":8429.459384,"codigo_torre":"10","num_visitas":10,"fecha_negociacion":"","expectativa":70000.0},{"expediente":"TCN-CP2B-LTJ00-042E","propietario":"DAMIAN HUIMA LORENZO","nombre_predio":"S/N","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.019477106751488435,"total_presupuesto":7924.41,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":15.98,"area_servidumbre":397.28,"area_predio":20397.28,"codigo_torre":"10","num_visitas":1,"fecha_negociacion":"","expectativa":60000.0},{"expediente":"TCN-CP2B-LTJ00-043","propietario":"REYNOSA INOÑAN BLANCA","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.4179967536799155,"total_presupuesto":14324.979595443765,"valor_ejecutado":15000.0,"pct_sobrecosto":-4.712191037053438,"dif_presupuesto":-675.020404556235,"longitud":154.995616,"area_servidumbre":3873.029172,"area_predio":9265.691989,"codigo_torre":"","num_visitas":3,"fecha_negociacion":"2025-07-10","expectativa":15000.0},{"expediente":"TCN-CP2B-LTJ00-43.1","propietario":"ODAR REYNOSA MARIA ESPERANZA","nombre_predio":"S/N","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.00245,"total_presupuesto":1145.0,"valor_ejecutado":1145.0,"pct_sobrecosto":0.0,"dif_presupuesto":0.0,"longitud":0.0,"area_servidumbre":24.5,"area_predio":10000.0,"codigo_torre":"","num_visitas":5,"fecha_negociacion":"2025-11-17","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-044","propietario":"ROMERO REYNOZA DE GHERSI MARIA DEL ROSARIO","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.1502137055458728,"total_presupuesto":5717.0899296,"valor_ejecutado":7000.0,"pct_sobrecosto":-22.43991412060506,"dif_presupuesto":-1282.9100704000002,"longitud":64.610756,"area_servidumbre":1588.080536,"area_predio":10572.141405,"codigo_torre":"","num_visitas":3,"fecha_negociacion":"2025-08-25","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-045","propietario":"SANCHEZ HUANILA EXALTACIONA","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.291297933557264,"total_presupuesto":12286.3295304,"valor_ejecutado":14999.9995304,"pct_sobrecosto":-22.086905558617655,"dif_presupuesto":-2713.67,"longitud":136.493939,"area_servidumbre":3412.869314,"area_predio":11716.078011,"codigo_torre":"","num_visitas":3,"fecha_negociacion":"2025-07-09","expectativa":15000.0},{"expediente":"TCN-CP2B-LTJ00-046","propietario":"PROMOTORA DE LA AGRICULTURA SUSTENTABLE S.A.","nombre_predio":"Muy Finca","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.384700558589671,"total_presupuesto":124795.7342505136,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":200.344275,"area_servidumbre":4979.688064,"area_predio":12944.322416,"codigo_torre":"9","num_visitas":5,"fecha_negociacion":"","expectativa":1200000.0},{"expediente":"TCN-CP2B-LTJ00-047","propietario":"GUEVARA DIAZ VICTOR ERNESTO","nombre_predio":"Fundo Santa Maria","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.030313702691636833,"total_presupuesto":252016.336757024,"valor_ejecutado":250000.0,"pct_sobrecosto":0.8000817657182281,"dif_presupuesto":2016.3367570239934,"longitud":457.586755,"area_servidumbre":11431.33907,"area_predio":377101.378419,"codigo_torre":"8","num_visitas":6,"fecha_negociacion":"2025-11-14","expectativa":400000.0},{"expediente":"TCN-CP2B-LTJ00-048","propietario":"SANCHEZ ACOSTA IRENE","nombre_predio":"Santa Rosa","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.35304809681386284,"total_presupuesto":17901.14450805435,"valor_ejecutado":16363.0,"pct_sobrecosto":8.592436686728517,"dif_presupuesto":1538.144508054349,"longitud":162.180833,"area_servidumbre":4036.823517,"area_predio":11434.202743,"codigo_torre":"7","num_visitas":4,"fecha_negociacion":"2025-08-22","expectativa":22000.0},{"expediente":"TCN-CP2B-LTJ00-049","propietario":"SANCHEZ ACOSTA IRENE (2)","nombre_predio":"Santa Rosa","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.17395543969957167,"total_presupuesto":4637.437416,"valor_ejecutado":4637.44,"pct_sobrecosto":-5.57204285049157e-05,"dif_presupuesto":-0.00258399999984249,"longitud":51.288808,"area_servidumbre":1288.17706,"area_predio":7405.212865,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-08-22","expectativa":22000.0},{"expediente":"TCN-CP2B-LTJ00-050","propietario":"CHAPOÑAN SUCLUPE GLORIA","nombre_predio":"Garbanzal","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.13179129497533884,"total_presupuesto":12567.354903203204,"valor_ejecutado":14999.999803600002,"pct_sobrecosto":-19.35685686553467,"dif_presupuesto":-2432.6449003967973,"longitud":134.904316,"area_servidumbre":3379.928001,"area_predio":25646.064117,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-08-27","expectativa":15000.0},{"expediente":"TCN-CP2B-LTJ00-051","propietario":"SIESQUEN BANCES ANTONIO","nombre_predio":"San Jesús","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente SR","estado_negociacion":"Liberado","pct_intervencion":0.09157981167617683,"total_presupuesto":6208.864620626167,"valor_ejecutado":8000.0,"pct_sobrecosto":-28.848034041901784,"dif_presupuesto":-1791.1353793738326,"longitud":67.117215,"area_servidumbre":1670.681797,"area_predio":18242.90492,"codigo_torre":"","num_visitas":8,"fecha_negociacion":"2025-11-07","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-052","propietario":"SANTAMARIA CHAVEZ JOSE (QEPD)","nombre_predio":"Garbanzal","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Segunda visita","estado_negociacion":"En negociacion - Segunda visita","pct_intervencion":0.11141338530388663,"total_presupuesto":8655.108604708075,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":52.838556,"area_servidumbre":1324.7796720000001,"area_predio":11890.668867,"codigo_torre":"6","num_visitas":12,"fecha_negociacion":"","expectativa":90000.0},{"expediente":"TCN-CP2B-LTJ00-053","propietario":"SANTAMARIA CHAVEZ ANGEL","nombre_predio":"Santa Elena","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.08796441603522973,"total_presupuesto":7906.724198695305,"valor_ejecutado":10000.0,"pct_sobrecosto":-26.47462778137763,"dif_presupuesto":-2093.275801304695,"longitud":74.775894,"area_servidumbre":1868.152859,"area_predio":21237.597465,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-08-28","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-054","propietario":"SUCLUPE INOÑAN CARLOS","nombre_predio":"Señor de los Milagros","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.08841473116514001,"total_presupuesto":6628.114881162987,"valor_ejecutado":15000.0,"pct_sobrecosto":-126.30869061472964,"dif_presupuesto":-8371.885118837014,"longitud":69.090404,"area_servidumbre":1729.171077,"area_predio":19557.499686,"codigo_torre":"","num_visitas":13,"fecha_negociacion":"2025-10-15","expectativa":35000.0},{"expediente":"TCN-CP2B-LTJ00-055","propietario":"SANTISTEBAN DE CHAPOÑAN ROSALINA","nombre_predio":"Los Rosales","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.08989475582417168,"total_presupuesto":6330.4246908000005,"valor_ejecutado":10000.0,"pct_sobrecosto":-57.96728479422541,"dif_presupuesto":-3669.5753091999995,"longitud":70.336661,"area_servidumbre":1758.451303,"area_predio":19561.222308,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-08-22","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-056","propietario":"VALDERA SUCLUPE TERESA","nombre_predio":"San Sebastian","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente SR","estado_negociacion":"Liberado","pct_intervencion":0.10292727734944301,"total_presupuesto":7549.525376248423,"valor_ejecutado":15000.0,"pct_sobrecosto":-98.68798702487352,"dif_presupuesto":-7450.474623751577,"longitud":72.02087,"area_servidumbre":1796.661201,"area_predio":17455.637099,"codigo_torre":"","num_visitas":7,"fecha_negociacion":"2025-10-28","expectativa":15000.0},{"expediente":"TCN-CP2B-LTJ00-057","propietario":"SANCHEZ FERNANDEZ CARLOS","nombre_predio":"Santo Tomás","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.09702026682554092,"total_presupuesto":3987.0079308,"valor_ejecutado":6999.9979308,"pct_sobrecosto":-75.57020332777313,"dif_presupuesto":-3012.9900000000002,"longitud":44.309031,"area_servidumbre":1107.502203,"area_predio":11415.163442,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-07-04","expectativa":7500.0},{"expediente":"TCN-CP2B-LTJ00-058","propietario":"SANCHEZ FERNANDEZ SANTOS","nombre_predio":"Santa Margarita","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.11948387880401894,"total_presupuesto":7123.1665824,"valor_ejecutado":9999.9965824,"pct_sobrecosto":-40.38695384589352,"dif_presupuesto":-2876.829999999999,"longitud":79.094652,"area_servidumbre":1978.657384,"area_predio":16560.036415,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"2025-07-05","expectativa":10500.0},{"expediente":"TCN-CP2B-LTJ00-059","propietario":"CHAPOÑAN SUCLUPE ANDRES (QPD)","nombre_predio":"San Antonio","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Primera visita","estado_negociacion":"En negociacion - Primera visita","pct_intervencion":0.14041335565727392,"total_presupuesto":9806.128196980633,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":105.01244,"area_servidumbre":2621.434003,"area_predio":18669.406416,"codigo_torre":"","num_visitas":7,"fecha_negociacion":"","expectativa":30000.0},{"expediente":"TCN-CP2B-LTJ00-060","propietario":"SUCLUPE INOÑAN CARLOS (2)","nombre_predio":"Los Claveles","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.13993163392851743,"total_presupuesto":8476.797096,"valor_ejecutado":25000.0,"pct_sobrecosto":-194.9227133417751,"dif_presupuesto":-16523.202903999998,"longitud":69.981817,"area_servidumbre":1754.66586,"area_predio":12539.45095,"codigo_torre":"5","num_visitas":15,"fecha_negociacion":"2025-10-15","expectativa":40000.0},{"expediente":"TCN-CP2B-LTJ00-061","propietario":"SANDOVAL SUCLUPE JUAN","nombre_predio":"Yencala Bogiano","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.13208280858770674,"total_presupuesto":18855.856908,"valor_ejecutado":25000.0,"pct_sobrecosto":-32.58479909970686,"dif_presupuesto":-6144.143091999998,"longitud":207.110535,"area_servidumbre":5237.73803,"area_predio":39654.956508,"codigo_torre":"","num_visitas":6,"fecha_negociacion":"2025-09-19","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-062","propietario":"SUCLUPE DE CHAPOÑAN FAUSTINA","nombre_predio":"San Francisco","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.10731708378089239,"total_presupuesto":8647.737988421093,"valor_ejecutado":13000.0,"pct_sobrecosto":-50.32832883473548,"dif_presupuesto":-4352.262011578907,"longitud":90.132149,"area_servidumbre":2309.326239,"area_predio":21518.719645,"codigo_torre":"","num_visitas":6,"fecha_negociacion":"2025-11-07","expectativa":50000.0},{"expediente":"TCN-CP2B-LTJ00-063","propietario":"FERNANDEZ DE SANCHEZ MARIA JULIA","nombre_predio":"Santa Rosa","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente registro SUNARP","estado_negociacion":"Liberado","pct_intervencion":0.11949619544251983,"total_presupuesto":9830.442663140437,"valor_ejecutado":8000.0,"pct_sobrecosto":18.620144848652043,"dif_presupuesto":1830.4426631404367,"longitud":79.529909,"area_servidumbre":2050.387514,"area_predio":17158.600794,"codigo_torre":"","num_visitas":2,"fecha_negociacion":"2025-07-02","expectativa":8000.0},{"expediente":"TCN-CP2B-LTJ00-064","propietario":"SANCHEZ FERNANDEZ GENARO","nombre_predio":"Santa Clara","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.10844021843301452,"total_presupuesto":5340.419224992438,"valor_ejecutado":10000.0,"pct_sobrecosto":-87.25121715541273,"dif_presupuesto":-4659.580775007562,"longitud":52.514969,"area_servidumbre":1362.369036,"area_predio":12563.31881,"codigo_torre":"","num_visitas":3,"fecha_negociacion":"2025-07-09","expectativa":10000.0},{"expediente":"TCN-CP2B-LTJ00-065","propietario":"SANCHEZ FERNANDEZ GENARO (2)","nombre_predio":"Garbanzal","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente firma EP","estado_negociacion":"Liberado","pct_intervencion":0.1296803240866976,"total_presupuesto":14689.09284079339,"valor_ejecutado":19999.9963628,"pct_sobrecosto":-36.15542211876821,"dif_presupuesto":-5310.903522006611,"longitud":105.323662,"area_servidumbre":2745.382323,"area_predio":21170.3845,"codigo_torre":"4","num_visitas":4,"fecha_negociacion":"2025-07-09","expectativa":25000.0},{"expediente":"TCN-CP2B-LTJ00-066","propietario":"COMUNIDAD CAMPESINA SAN PEDRO DE MORROPE","nombre_predio":"S/N Comunidad","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Pendiente SR","estado_negociacion":"Liberado","pct_intervencion":0.0000309,"total_presupuesto":48075.235056,"valor_ejecutado":24908.73,"pct_sobrecosto":48.188,"dif_presupuesto":23166.505055999998,"longitud":873.810153,"area_servidumbre":22237.617528,"area_predio":718852177.962,"codigo_torre":"1, 2, 3","num_visitas":8,"fecha_negociacion":"2025-09-04","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-066.2","propietario":"NO SE ENCUENTRA POSEEDORES","nombre_predio":"Garbanzal (Com.)","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.3556138155577555,"total_presupuesto":3076.787924,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":63.119645,"area_servidumbre":1538.393962,"area_predio":4326.024172,"codigo_torre":"","num_visitas":0,"fecha_negociacion":"","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-066.3","propietario":"VERA SANCHEZ YONY","nombre_predio":"Yencala León","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Firma Transacción Extrajudicial","estado_negociacion":"Liberado","pct_intervencion":0.45470199059122834,"total_presupuesto":53933.84272913325,"valor_ejecutado":30000.0,"pct_sobrecosto":44.376297919905106,"dif_presupuesto":23933.84272913325,"longitud":562.111385,"area_servidumbre":14342.785197,"area_predio":31543.264586,"codigo_torre":"1.2","num_visitas":8,"fecha_negociacion":"2025-09-08","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-066.4","propietario":"CAJUSOL SANTAMARIA JOSE MERCEDES","nombre_predio":"Yencala León","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Firma Transacción Extrajudicial","estado_negociacion":"Liberado","pct_intervencion":0.04946600558078088,"total_presupuesto":3663.586388,"valor_ejecutado":1145.0,"pct_sobrecosto":68.7464719338836,"dif_presupuesto":2518.586388,"longitud":71.552703,"area_servidumbre":1831.793194,"area_predio":37031.354614,"codigo_torre":"","num_visitas":3,"fecha_negociacion":"2025-06-06","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-066.5","propietario":"OLEGARIO VIDAURRE BALLENAS","nombre_predio":"S/N","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.002323697532859904,"total_presupuesto":1130.0,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":0.0,"area_servidumbre":35.889115,"area_predio":15444.830703,"codigo_torre":"","num_visitas":5,"fecha_negociacion":"","expectativa":0},{"expediente":"TCN-CP2B-LTJ00-067","propietario":"VASQUEZ TINOCO DEISY","nombre_predio":"Garbanzal","sector":"Chancay","sector_economico":"Sector primario/ agropecuario","distrito":"Lambayeque","estado_predial":"Sin visita","estado_negociacion":"En negociacion - Sin visita","pct_intervencion":0.034740038233644216,"total_presupuesto":1255.450844,"valor_ejecutado":0,"pct_sobrecosto":0.0,"dif_presupuesto":0,"longitud":19.32516,"area_servidumbre":627.725422,"area_predio":18069.220816,"codigo_torre":"","num_visitas":4,"fecha_negociacion":"","expectativa":0}];
+
+let DATA = [...RAW];
+let charts = {};
+
+function fmt(n) { return 'S/ ' + n.toLocaleString('es-PE', {minimumFractionDigits:0,maximumFractionDigits:0}); }
+function fmtK(n) { return n >= 1e6 ? 'S/ '+(n/1e6).toFixed(2)+'M' : n >= 1e3 ? 'S/ '+(n/1e3).toFixed(1)+'K' : 'S/ '+n.toFixed(0); }
+function pct(v,t){ return t===0?0:Math.round(v/t*1000)/10; }
+
+function setDate(){
+  const d = new Date();
+  const s = d.toLocaleDateString('es-PE',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+  document.getElementById('live-date').textContent = s;
+  document.getElementById('footer-date').textContent = 'Actualizado: '+s;
+}
+setDate();
+
+function applyFilters(){
+  const se = document.getElementById('f-sector-eco').value;
+  const ne = document.getElementById('f-negociacion').value;
+  const af = document.getElementById('f-afectacion').value;
+  DATA = RAW.filter(r => {
+    if(se && !r.sector_economico.includes(se.split('/')[0].trim())) return false;
+    if(ne && r.estado_negociacion !== ne) return false;
+    if(af){
+      const p = r.pct_intervencion;
+      if(af==='bajo' && p >= 0.1) return false;
+      if(af==='medio' && (p < 0.1 || p > 0.3)) return false;
+      if(af==='alto' && p <= 0.3) return false;
+    }
+    return true;
+  });
+  document.getElementById('filter-count').textContent = `Mostrando ${DATA.length} de ${RAW.length} predios`;
+  renderAll();
+}
+
+function resetFilters(){
+  document.getElementById('f-sector-eco').value='';
+  document.getElementById('f-negociacion').value='';
+  document.getElementById('f-afectacion').value='';
+  DATA = [...RAW];
+  document.getElementById('filter-count').textContent = `Mostrando ${DATA.length} de ${RAW.length} predios`;
+  renderAll();
+}
+
+function destroyChart(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+
+function renderAll(){
+  renderKPIs();
+  renderAvance();
+  renderSemaforo();
+  renderPrespEjec();
+  renderAhorro();
+  renderSemCostos();
+  renderAfect();
+  renderSectorLib();
+  renderValorSector();
+  renderPrediosSector();
+  renderTorres('todas');
+  renderEtapas();
+  renderTablaDin();
+}
+
+function renderKPIs(){
+  const total = DATA.length;
+  const lib = DATA.filter(r=>r.estado_negociacion==='Liberado').length;
+  const noLib = total - lib;
+  const presup = DATA.reduce((a,r)=>a+r.total_presupuesto,0);
+  const ejec = DATA.reduce((a,r)=>a+r.valor_ejecutado,0);
+  const ahorro = presup - ejec;
+  const pctAhorro = pct(ahorro,presup);
+  const metros = DATA.reduce((a,r)=>a+r.longitud,0);
+
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-liberados').textContent = lib;
+  document.getElementById('kpi-liberados-sub').textContent = pct(lib,total)+'% del total';
+  document.getElementById('prog-liberados').style.width = pct(lib,total)+'%';
+  document.getElementById('kpi-no-lib').textContent = noLib;
+  document.getElementById('kpi-no-lib-sub').textContent = pct(noLib,total)+'% pendiente';
+  document.getElementById('prog-no-lib').style.width = pct(noLib,total)+'%';
+  document.getElementById('kpi-presupuesto').textContent = fmtK(presup);
+  document.getElementById('kpi-ejecutado').textContent = fmtK(ejec);
+  document.getElementById('kpi-ahorro').textContent = fmtK(Math.abs(ahorro));
+  document.getElementById('kpi-pct-ahorro').textContent = (ahorro>=0?'':'Sobrecosto ') + Math.abs(pctAhorro)+'% vs presupuesto';
+  document.getElementById('kpi-metros').textContent = metros.toLocaleString('es-PE',{maximumFractionDigits:0})+' m';
+}
+
+function renderAvance(){
+  const total = DATA.length;
+  const lib = DATA.filter(r=>r.estado_negociacion==='Liberado').length;
+  const pend = total - lib;
+  const p = pct(lib,total);
+  document.getElementById('badge-avance').textContent = p+'%';
+  document.getElementById('stat-neg-total').textContent = total;
+  document.getElementById('stat-neg-lib').textContent = lib;
+  document.getElementById('stat-neg-pend').textContent = pend;
+  document.getElementById('pct-avance-label').textContent = p+'%';
+  document.getElementById('bar-avance').style.width = p+'%';
+}
+
+function renderSemaforo(){
+  const verde = DATA.filter(r=>r.estado_negociacion==='Liberado').length;
+  const amarillo = DATA.filter(r=>['En negociacion - Primera visita','En negociacion - Segunda visita','En negociacion - Tercera visita'].includes(r.estado_negociacion)).length;
+  const rojo = DATA.filter(r=>r.estado_negociacion==='En negociacion - Sin visita').length;
+  document.getElementById('sem-verde').textContent = verde;
+  document.getElementById('sem-amarillo').textContent = amarillo;
+  document.getElementById('sem-rojo').textContent = rojo;
+  destroyChart('chartSemaforo');
+  const ctx = document.getElementById('chartSemaforo').getContext('2d');
+  charts['chartSemaforo'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Liberados','1–3 visitas','Sin visita'],
+      datasets:[{ data:[verde,amarillo,rojo], backgroundColor:['#26A641','#D29922','#DA3633'], borderWidth:0, hoverOffset:4 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'70%', plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>c.label+': '+c.raw}} } }
+  });
+}
+
+function renderPrespEjec(){
+  const sorted = [...DATA].filter(r=>r.total_presupuesto>0).sort((a,b)=>b.total_presupuesto-a.total_presupuesto).slice(0,20);
+  const labels = sorted.map(r=>r.expediente.replace('TCN-CP2B-LTJ00-',''));
+  destroyChart('chartPrespEjec');
+  const ctx = document.getElementById('chartPrespEjec').getContext('2d');
+  charts['chartPrespEjec'] = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Presupuesto',data:sorted.map(r=>Math.round(r.total_presupuesto)),backgroundColor:'#1E88E5'},
+        {label:'Ejecutado',data:sorted.map(r=>Math.round(r.valor_ejecutado)),backgroundColor:'#26A641',borderDash:[4,2]}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.raw)}}},
+      scales:{
+        x:{ticks:{color:'#8B949E',font:{size:9}},grid:{color:'rgba(255,255,255,0.05)'}},
+        y:{ticks:{color:'#8B949E',font:{size:9},callback:v=>fmtK(v)},grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+  const presup = DATA.reduce((a,r)=>a+r.total_presupuesto,0);
+  const ejec = DATA.reduce((a,r)=>a+r.valor_ejecutado,0);
+  const p = pct(presup-ejec,presup);
+  document.getElementById('badge-ahorro-pct').textContent = (p>=0?p+'% ahorro':Math.abs(p)+'% sobrecosto');
+  document.getElementById('badge-ahorro-pct').className = 'card-badge '+(p>=0?'badge-green':'badge-red');
+}
+
+function renderAhorro(){
+  const neg = DATA.filter(r=>r.valor_ejecutado>0);
+  const sorted = neg.sort((a,b)=>b.pct_sobrecosto-a.pct_sobrecosto).slice(0,25);
+  destroyChart('chartAhorro');
+  const ctx = document.getElementById('chartAhorro').getContext('2d');
+  charts['chartAhorro'] = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:sorted.map(r=>r.expediente.replace('TCN-CP2B-LTJ00-','')),
+      datasets:[{
+        label:'% Ahorro',
+        data:sorted.map(r=>Math.round(r.pct_sobrecosto*10)/10),
+        backgroundColor:sorted.map(r=>r.pct_sobrecosto>0?'rgba(38,166,65,0.8)':'rgba(218,54,51,0.8)')
+      }]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.raw>0?'Ahorro: ':'Sobrecosto: ')+Math.abs(c.raw)+'%'}}},
+      scales:{
+        x:{ticks:{color:'#8B949E',font:{size:9},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.05)'}},
+        y:{ticks:{color:'#8B949E',font:{size:9}},grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+}
+
+function renderSemCostos(){
+  const presup = DATA.reduce((a,r)=>a+r.total_presupuesto,0);
+  const ejec = DATA.reduce((a,r)=>a+r.valor_ejecutado,0);
+  const p = (presup>0) ? ((presup-ejec)/presup*100) : 0;
+  const rounded = Math.round(p*10)/10;
+  document.getElementById('semaforo-costo-val').textContent = Math.abs(rounded)+'%';
+  const light = document.getElementById('semaforo-costo-light');
+  const label = document.getElementById('semaforo-costo-label');
+  if(p > 10){ light.textContent='🟢'; light.style.background='rgba(38,166,65,0.15)'; label.style.color='#3FB950'; label.textContent='ÓPTIMO – Ahorro > 10%'; }
+  else if(p >= 5){ light.textContent='🟡'; light.style.background='rgba(210,153,34,0.15)'; label.style.color='#E3B341'; label.textContent='ACEPTABLE – Ahorro 5–10%'; }
+  else if(p >= 0){ light.textContent='🔴'; light.style.background='rgba(218,54,51,0.15)'; label.style.color='#F85149'; label.textContent='ALERTA – Ahorro < 5%'; }
+  else { light.textContent='🔴'; light.style.background='rgba(218,54,51,0.15)'; label.style.color='#F85149'; label.textContent='CRÍTICO – Sobrecosto'; }
+  document.getElementById('sem-presup-total').textContent = fmtK(presup);
+  document.getElementById('sem-ejec-total').textContent = fmtK(ejec);
+  const dif = presup-ejec;
+  const difEl = document.getElementById('sem-dif-total');
+  difEl.textContent = (dif>=0?'+ ':'-')+fmtK(Math.abs(dif));
+  difEl.style.color = dif>=0?'#3FB950':'#F85149';
+}
+
+function renderAfect(){
+  const q = (document.getElementById('search-afect').value||'').toLowerCase();
+  const list = document.getElementById('afect-list');
+  const sorted = [...DATA].sort((a,b)=>b.pct_intervencion-a.pct_intervencion);
+  const filtered = q ? sorted.filter(r=>r.expediente.toLowerCase().includes(q)||r.nombre_predio.toLowerCase().includes(q)) : sorted;
+  list.innerHTML = filtered.slice(0,50).map(r=>{
+    const p = r.pct_intervencion;
+    const pct100 = Math.min(100, Math.round(p*100*10)/10);
+    const color = p < 0.1 ? '#3FB950' : p <= 0.3 ? '#E3B341' : '#F85149';
+    const nivel = p < 0.1 ? '🟢' : p <= 0.3 ? '🟡' : '🔴';
+    return `<div class="afect-row">
+      <div class="afect-label" title="${r.expediente}">${nivel} ${r.expediente.replace('TCN-CP2B-LTJ00-','')}: ${r.nombre_predio}</div>
+      <div class="afect-track"><div class="afect-fill" style="width:${pct100}%;background:${color};"></div></div>
+      <div class="afect-pct" style="color:${color};">${pct100}%</div>
+    </div>`;
+  }).join('');
+  document.getElementById('badge-afect').textContent = filtered.length+' predios';
+}
+
+function renderSectorLib(){
+  const sects = {};
+  DATA.forEach(r=>{
+    const s = r.sector_economico || 'Sin sector';
+    if(!sects[s]) sects[s] = {total:0,lib:0};
+    sects[s].total++;
+    if(r.estado_negociacion==='Liberado') sects[s].lib++;
+  });
+  const labels = Object.keys(sects);
+  const pcts = labels.map(s=>Math.round(sects[s].lib/sects[s].total*100));
+  destroyChart('chartSectorLib');
+  const ctx = document.getElementById('chartSectorLib').getContext('2d');
+  charts['chartSectorLib'] = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:labels.map(l=>l.replace('Sector primario/ agropecuario','Primario / Agrop.').replace('Sector terciario o servicios','Terciario / Servicios').replace('Sector secundario o industrial','Secundario / Industrial')),
+      datasets:[{label:'% Liberación',data:pcts,backgroundColor:['#1D9E75','#1E88E5','#7C3AED'],borderRadius:4}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+'% liberación'}}},
+      scales:{
+        x:{ticks:{color:'#8B949E',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'}},
+        y:{min:0,max:100,ticks:{color:'#8B949E',font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+}
+
+function renderValorSector(){
+  const sects = {};
+  DATA.forEach(r=>{
+    const s = r.sector_economico || 'Sin sector';
+    if(!sects[s]) sects[s] = {presup:0,ejec:0,n:0};
+    sects[s].presup += r.total_presupuesto;
+    sects[s].ejec += r.valor_ejecutado;
+    sects[s].n++;
+  });
+  const labels = Object.keys(sects).map(l=>l.replace('Sector primario/ agropecuario','Primario').replace('Sector terciario o servicios','Terciario').replace('Sector secundario o industrial','Secundario'));
+  const vals = Object.values(sects);
+  destroyChart('chartValorSector');
+  const ctx = document.getElementById('chartValorSector').getContext('2d');
+  charts['chartValorSector'] = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Presupuesto',data:vals.map(v=>Math.round(v.presup)),backgroundColor:'#1E88E5',borderRadius:4},
+        {label:'Ejecutado',data:vals.map(v=>Math.round(v.ejec)),backgroundColor:'#3FB950',borderRadius:4}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtK(c.raw)}}},
+      scales:{
+        x:{ticks:{color:'#8B949E',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'}},
+        y:{ticks:{color:'#8B949E',font:{size:10},callback:v=>fmtK(v)},grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+}
+
+function renderPrediosSector(){
+  const nombres = {};
+  DATA.forEach(r=>{
+    const n = r.nombre_predio || 'S/N';
+    if(!nombres[n]) nombres[n] = {count:0,metros:0,estados:new Set()};
+    nombres[n].count++;
+    nombres[n].metros += r.longitud;
+    nombres[n].estados.add(r.estado_negociacion);
+  });
+  const sorted = Object.entries(nombres).sort((a,b)=>b[1].count-a[1].count);
+  const tbody = document.getElementById('tbody-predios-sector');
+  tbody.innerHTML = sorted.map(([n,v])=>{
+    const allLib = [...v.estados].every(e=>e==='Liberado');
+    const chip = allLib ? '<span class="chip chip-green">Liberado</span>' : '<span class="chip chip-amber">Parcial</span>';
+    return `<tr>
+      <td>${n}</td>
+      <td style="text-align:center;font-weight:600;color:var(--accent2);">${v.count}</td>
+      <td class="td-money">${v.metros.toLocaleString('es-PE',{maximumFractionDigits:1})} m</td>
+      <td>${chip}</td>
+    </tr>`;
+  }).join('');
+}
+
+let torresFilter = 'todas';
+function filtrarTorres(f){ torresFilter = f; renderTorres(f); }
+function renderTorres(f){
+  const torresMap = {};
+  RAW.forEach(r=>{
+    const t = r.codigo_torre;
+    if(!t || t==='' || t==='nan') return;
+    const ts = t.split(',').map(x=>x.trim()).filter(Boolean);
+    ts.forEach(tid=>{
+      if(!torresMap[tid]) torresMap[tid] = {libres:0,total:0,predios:[],bloqueados:[]};
+      torresMap[tid].total++;
+      if(r.estado_negociacion==='Liberado') torresMap[tid].libres++;
+      else torresMap[tid].bloqueados.push(r.expediente+': '+r.estado_negociacion);
+      torresMap[tid].predios.push(r.expediente);
+    });
+  });
+  const allTorres = Object.entries(torresMap).sort((a,b)=>parseInt(a[0])||0-(parseInt(b[0])||0));
+  const libre = allTorres.filter(([,v])=>v.libres===v.total).length;
+  const total = allTorres.length;
+  const pctLib = Math.round(libre/total*100);
+  document.getElementById('prog-torres').style.width = pctLib+'%';
+  document.getElementById('pct-torres-libre').textContent = pctLib+'%';
+  document.getElementById('badge-torres-lib').textContent = pctLib+'% libre';
+  document.getElementById('badge-torres-lib').className = 'card-badge '+(pctLib>50?'badge-green':pctLib>20?'badge-amber':'badge-red');
+
+  const filtered = f==='todas' ? allTorres : f==='libre' ? allTorres.filter(([,v])=>v.libres===v.total) : allTorres.filter(([,v])=>v.libres<v.total);
+  const list = document.getElementById('torre-list');
+  list.innerHTML = filtered.map(([tid,v])=>{
+    const isLib = v.libres===v.total;
+    const causa = isLib ? '' : v.bloqueados[0] || 'Predio sin liberar';
+    return `<div class="torre-row">
+      <div class="torre-id">T-${tid}</div>
+      <div class="torre-status">${isLib ? 'Liberada' : '<span style="color:var(--text2);font-size:10px;">'+causa.substring(0,40)+'</span>'}</div>
+      <span class="chip ${isLib?'chip-green':'chip-red'}">${isLib?'Libre':'Bloqueada'}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderEtapas(){
+  const etapasConfig = [
+    {key:'Liberado', label:'Liberado', color:'#26A641'},
+    {key:'Pendiente firma EP', label:'Pend. firma EP', color:'#1E88E5'},
+    {key:'Pendiente registro SUNARP', label:'Pend. SUNARP', color:'#42A5F5'},
+    {key:'Pendiente SR', label:'Pendiente SR', color:'#7C3AED'},
+    {key:'Sin visita', label:'Sin visita', color:'#DA3633'},
+    {key:'Primera visita', label:'Primera visita', color:'#E3B341'},
+    {key:'Segunda visita', label:'Segunda visita', color:'#F59E0B'},
+    {key:'Tercera visita', label:'Tercera visita', color:'#EF4444'},
+    {key:'Firma Transacción Extrajudicial', label:'Tran. Extraju.', color:'#10B981'},
+  ];
+  const counts = {};
+  DATA.forEach(r=>{ counts[r.estado_predial]=(counts[r.estado_predial]||0)+1; });
+  const total = DATA.length;
+  const labels = etapasConfig.map(e=>e.label);
+  const vals = etapasConfig.map(e=>counts[e.key]||0);
+  const colors = etapasConfig.map(e=>e.color);
+  destroyChart('chartEtapas');
+  const ctx = document.getElementById('chartEtapas').getContext('2d');
+  charts['chartEtapas'] = new Chart(ctx,{
+    type:'doughnut',
+    data:{ labels, datasets:[{data:vals,backgroundColor:colors,borderWidth:0,hoverOffset:4}] },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+c.raw+' ('+Math.round(c.raw/total*100)+'%)'}}}}
+  });
+  const eList = document.getElementById('etapas-list');
+  eList.innerHTML = etapasConfig.filter(e=>counts[e.key]>0).map(e=>{
+    const n = counts[e.key]||0;
+    const w = Math.round(n/total*100);
+    return `<div class="etapa-row">
+      <div class="etapa-dot" style="background:${e.color}"></div>
+      <div class="etapa-name">${e.label}</div>
+      <div class="etapa-count">${n} predios</div>
+      <div class="etapa-bar"><div class="etapa-bar-fill" style="width:${w}%;background:${e.color};"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderTablaDin(){
+  const neg = DATA.filter(r=>r.total_presupuesto>0);
+  const avg = neg.reduce((a,r)=>a+r.total_presupuesto,0)/neg.length;
+  const q = (document.getElementById('search-tabla').value||'').toLowerCase();
+  const sobre = neg.filter(r=>r.total_presupuesto>avg && (!q || r.expediente.toLowerCase().includes(q)));
+  const sorted = sobre.sort((a,b)=>b.total_presupuesto-a.total_presupuesto);
+  document.getElementById('span-promedio').textContent = fmtK(avg);
+  document.getElementById('badge-sobre-prom').textContent = sorted.length+' predios';
+  const tbody = document.getElementById('tbody-din');
+  tbody.innerHTML = sorted.map(r=>{
+    const chipColor = r.estado_negociacion==='Liberado'?'chip-green':r.estado_negociacion.includes('Sin visita')?'chip-red':'chip-amber';
+    const chipLabel = r.estado_negociacion==='Liberado'?'Liberado':r.estado_negociacion.replace('En negociacion - ','');
+    return `<tr class="row-above-avg">
+      <td class="td-exp">${r.expediente.replace('TCN-CP2B-LTJ00-','LTJ-')}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${r.nombre_predio}</td>
+      <td class="td-money">${fmtK(r.total_presupuesto)}</td>
+      <td class="td-money">${r.valor_ejecutado>0?fmtK(r.valor_ejecutado):'—'}</td>
+      <td style="font-size:10px;">${r.fecha_negociacion||'—'}</td>
+      <td><span class="chip ${chipColor}">${chipLabel}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+renderAll();
+</script>
+</body>
+</html>
